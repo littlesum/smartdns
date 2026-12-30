@@ -3,9 +3,6 @@
 **[English](ReadMe_en.md)**
 # 本分支主要改进了 webui 的 token 认证。为了方便ai对接，分析dns查询日志，许愿编程搞定的。
 # config file 增加了参数 smartdns-token your token;
-
-![token_login](doc/token_login.png)
-
 <img src="doc/token_login.png" alt="token_login" width="600" />
 
 # 添加了 一部分说明 
