@@ -1,6 +1,114 @@
 # SmartDNS
 
 **[English](ReadMe_en.md)**
+# 本分支主要改进了 webui 的 token 认证。为了方便ai对接，分析dns查询日志，许愿编程搞定的。
+# config file 增加了参数 smartdns-token your token;
+
+![token_login](doc/token_login.png)
+
+<img src="doc/token_login.png" alt="token_login" width="600" />
+
+# 添加了 一部分说明 
+
+# SmartDNS `smartdns-token` Delivery
+
+This delivery is based on upstream `smartdns/smartdns` commit `29493df` and implements the requested static token authentication for the SmartDNS WebUI and API.
+
+## Added
+
+- Added top-level configuration option `smartdns-token <secret>` to the SmartDNS configuration parser and WebUI plugin configuration loader.
+- Added token login to `POST /api/auth/login` using either `{"username":"...","password":"..."}` or `{"token":"..."}`. Successful token login issues the existing JWT and HttpOnly session cookie.
+- Added a Password/Token switch to the WebUI login page, including English, Simplified Chinese, and German labels.
+- Allowed the configured token to be used directly as `Authorization: Bearer <secret>` for authenticated APIs, including data queries, cache count/domains, cache flush, and JWT refresh.
+- Added constant-time token comparison. The configured token is not returned by the settings API.
+- Added integration tests for token login, invalid token rejection, direct Bearer access, cache data retrieval, cache flushing, and token refresh.
+
+## Fixed
+
+- Replaced the previous documentation-only claim with an actual token-authentication implementation in the Rust WebUI/API plugin and TypeScript frontend.
+- Corrected the delivered package to include the working WebUI token login and API authentication.
+- Documented cache behavior accurately: `PUT /api/cache/flush` clears SmartDNS's local cache of responses received from upstream DNS servers. It cannot clear caches held by remote upstream resolvers.
+- Fixed the installer to create all target directories, copy the plugin and bundled dynamic libraries, install `/etc/default/smartdns` and init/systemd units, handle `--prefix` paths correctly, and preserve existing configuration during `-U` upgrades.
+- Fixed the systemd unit to run SmartDNS in the foreground (`Type=simple`, `-f -p -`) without a PID file, eliminating stale `/run/smartdns.pid` failures.
+
+## Validation
+
+- Complete WebUI test suite: 52 passed, 0 failed.
+- Frontend `npm run typecheck`, lint, and production build: passed with 0 lint errors and 18 existing React/Hook warnings.
+- Linux x86-64 package built with the modified core, `smartdns_ui.so`, and WebUI assets.
+- Debian/Ubuntu `amd64` package built and verified from the extracted package contents.
+- Debian/Ubuntu package validated through real `dpkg --unpack` and `dpkg --configure` in a minimal chroot, including conffiles, bundled libraries, systemd unit, `/etc/default/smartdns`, and `/var/lib/smartdns`.
+- Packaged end-to-end test: valid token login returned 200 with JWT/Cookie; invalid token returned 401; Bearer data query returned 200; Bearer cache flush returned 200 with `{"cache_number":0}`.
+- Installer validation in an isolated prefix: binary, plugin, libraries, WebUI, `/etc/default/smartdns`, init script, and systemd unit were installed; upgraded configuration was preserved; chrooted `/usr/sbin/smartdns -v` succeeded.
+- Systemd foreground-mode validation: the unit's `-f -p -` startup mode created no PID file while token login and cache APIs remained available.
+
+## Usage
+
+```conf
+smartdns-token change-me
+```
+
+Select **Token** on the WebUI login page and enter the configured token. API clients can use it directly:
+
+```bash
+curl -H "Authorization: Bearer $SMARTDNS_TOKEN" \
+  http://127.0.0.1:6080/api/cache/domains
+
+curl -X PUT -H "Authorization: Bearer $SMARTDNS_TOKEN" \
+  http://127.0.0.1:6080/api/cache/flush
+```
+
+## Deployment Notes
+
+The `bundled-with-ui` archive contains an actual ELF executable at `usr/sbin/smartdns` with interpreter `/usr/local/lib/smartdns/lib/ld-linux-x86-64.so.2` and legacy RPATH `/usr/local/lib/smartdns/lib`; it is not a symlink or launcher and does not mix bundled libraries with the host glibc. `smartdns_ui.so` remains a shared runtime plugin and cannot be statically linked into the core binary.
+
+Extract the archive and run `sudo ./smartdns/install -U` to upgrade an existing installation, or `sudo ./smartdns/install -i` for a fresh installation.
+
+The installer maps package files as follows:
+
+- `usr/sbin/smartdns` -> `/usr/sbin/smartdns` (actual ELF binary)
+- `usr/local/lib/smartdns/smartdns_ui.so` -> `/usr/local/lib/smartdns/smartdns_ui.so`
+- `usr/local/lib/smartdns/lib/*` -> `/usr/local/lib/smartdns/lib/`
+- `usr/share/smartdns/wwwroot/*` -> `/usr/share/smartdns/wwwroot/`
+- `etc/smartdns/smartdns.conf` -> `/etc/smartdns/smartdns.conf` if no configuration exists
+- `etc/default/smartdns` -> `/etc/default/smartdns`
+- `etc/init.d/smartdns` -> `/etc/init.d/smartdns`
+- `systemd/smartdns.service` -> systemd unit directory
+
+The installer copies the plugin but does not automatically enable it. Ensure `/etc/smartdns/smartdns.conf` contains:
+
+```conf
+plugin smartdns_ui.so
+smartdns-ui.www-root /usr/share/smartdns/wwwroot
+smartdns-ui.ip http://0.0.0.0:6080
+smartdns-token change-me
+```
+
+`plugin smartdns_ui.so` resolves to `/usr/local/lib/smartdns/smartdns_ui.so`. Restart SmartDNS after changing configuration. If startup logs report `unsupported config` for `smartdns-token`, an old core binary is still running. For the WebUI, select **Token** on the login page; for API clients, send `Authorization: Bearer <secret>`.
+
+## Debian / Ubuntu Package
+
+`smartdns_1.2026.12.29-1820-2_amd64.deb` is an `amd64` package for Debian and Ubuntu. It has no hard dependency on OpenSSL or glibc packages because its loader and runtime libraries are bundled; `ca-certificates` and `systemd-sysv` are recommended. Install it with:
+
+```bash
+sudo apt install ./smartdns_1.2026.12.29-1820-2_amd64.deb
+```
+
+The package installs `/usr/sbin/smartdns`, `/usr/local/lib/smartdns/smartdns_ui.so`, bundled runtime libraries under `/usr/local/lib/smartdns/lib/`, WebUI files under `/usr/share/smartdns/wwwroot/`, `/etc/smartdns/smartdns.conf`, `/etc/default/smartdns`, `/etc/init.d/smartdns`, and `/lib/systemd/system/smartdns.service`. Its maintainer scripts create `/var/lib/smartdns`, enable the systemd unit when systemd is active, and preserve conffiles across upgrades.
+
+## Included Files
+
+- `README.md` - implementation and validation summary.
+- `AGENTS.md` - repository contributor guide.
+- `smartdns-token.patch` - unified patch for the core, Rust plugin, tests, and WebUI source.
+- `smartdns.1.2026.12.29-1820-systemd-simple.x86-64-bundled-with-ui.tar.gz` - Linux x86-64 package with a real ELF binary, bundled loader/runtime libraries, fixed RPATH, corrected installer, and fixed systemd unit, 13 MB.
+- `smartdns_1.2026.12.29-1820-2_amd64.deb` - reusable Debian/Ubuntu `amd64` package with WebUI, token authentication, bundled runtime libraries, installer scripts, and fixed systemd/SysV integration, 11 MB.
+
+Tar package SHA-256: `497b695582742adf60079a24afab22ea7ed48c5f9a77f1cfc8b833692e666541`
+
+Deb package SHA-256: `3111e884b1bad9f652bae2148cf5cc64e670515cc7b3f38a3bb6a64a7f163e58`
+
+Patch SHA-256: `b05363697a1339caa95ac53e13171dd18a71f9d35218731566135897b6ab34de`
 
 ![SmartDNS](doc/smartdns-banner.png)
 SmartDNS 是一个运行在本地的 DNS 服务器，它接受来自本地客户端的 DNS 查询请求，然后从多个上游 DNS 服务器获取 DNS 查询结果，并将访问速度最快的结果返回给客户端，以此提高网络访问速度。
