@@ -1,11 +1,18 @@
 # SmartDNS
 
 **[English](ReadMe_en.md)**
-# 本分支主要改进了 webui 的 token 认证。为了方便ai对接，分析dns查询日志，许愿编程搞定的。
-# config file 增加了参数 smartdns-token your token;
+## WebUI Token Login
+
+**本分支主要改进了 webui 的 token 认证。为了方便ai对接，分析dns查询日志，许愿编程搞定的。**
+**config file 增加了参数 smartdns-token your token;**
+
+*其它一些 systemd 脚本的问题，测试中使用 install 脚本安装有问题，修复了一下；*
+
 <img src="doc/token_login.png" alt="token_login" width="600" />
 
-# 添加了 一部分说明 
+## 添加部分说明 
+
+*smartdns token & api notice*
 
 # SmartDNS `smartdns-token` Delivery
 
@@ -106,6 +113,10 @@ Tar package SHA-256: `497b695582742adf60079a24afab22ea7ed48c5f9a77f1cfc8b833692e
 Deb package SHA-256: `3111e884b1bad9f652bae2148cf5cc64e670515cc7b3f38a3bb6a64a7f163e58`
 
 Patch SHA-256: `b05363697a1339caa95ac53e13171dd18a71f9d35218731566135897b6ab34de`
+
+---
+*以下是原版说明*
+___
 
 ![SmartDNS](doc/smartdns-banner.png)
 SmartDNS 是一个运行在本地的 DNS 服务器，它接受来自本地客户端的 DNS 查询请求，然后从多个上游 DNS 服务器获取 DNS 查询结果，并将访问速度最快的结果返回给客户端，以此提高网络访问速度。
