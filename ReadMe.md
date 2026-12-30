@@ -4,7 +4,7 @@
 ## WebUI Token Login
 
 **本分支主要改进了 webui 的 token 认证。为了方便ai对接，分析dns查询日志，许愿编程搞定的。**
-**config file 增加了参数 smartdns-token your token;**
+**config file 增加了参数 smartdns-token your_token;**
 
 *其它一些 systemd 脚本的问题，测试中使用 install 脚本安装有问题，修复了一下；*
 
