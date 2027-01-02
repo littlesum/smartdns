@@ -46,7 +46,7 @@ Follow `.clang-format` and `.clang-tidy`: LLVM base, four-space indentation, 120
 ## Versioning
 
 - The main version follows upstream SmartDNS' date-based release version (`1.YYYY.MM.DD-HHMM`).
-- The branch version is appended by `package/version.sh` (currently `api-token-0.001`), producing versions such as `1.YYYY.MM.DD-HHMM-api-token-0.001`.
+- The branch version is appended by `package/version.sh` (currently `api-token-0.001`), producing versions such as `1.2027.01.02-0323-api-token-0.001`.
 - Debian packaging strips the leading `1.` as upstream `package/debian/make.sh` does, so apt compares `YYYY.MM.DD-HHMM-api-token-0.001` against distribution versions such as `48.3+dfsg-1` instead of treating `1.x` as older than `48.x`.
 - `smartdns -v` and `GET /api/server/version` show the combined version and the git describe entry.
 

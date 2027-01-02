@@ -10,8 +10,9 @@
 ## 版本号说明
 
 * **主版本跟随上游 smartdns 的日期版本：`1.YYYY.MM.DD-HHMM`。**
-* **本分支版本：`api-token-0.001`，完整版本示例：`1.2027.01.02-0317-api-token-0.001`。**
-* **Debian 包按上游 `package/debian/make.sh` 规则去掉前导 `1.`（例如 `2027.01.02-0317-api-token-0.001`），避免 apt 将本包判定为旧包。**
+* **本分支版本：`api-token-0.001`，本次发布版本：`1.2027.01.02-0323-api-token-0.001`。**
+* **Debian 包按上游 `package/debian/make.sh` 规则去掉前导 `1.`（本次为 `2027.01.02-0323-api-token-0.001`），因此 apt 会把它视为比官方 `48.3+dfsg-1`、上游 `2026.11.20-0147` 和旧版 `1.2026.12.29-1820-2` 更新的包。**
+* **`smartdns -v` 和 `/api/server/version` 同时显示上游版本、分支版本和 git 描述（例如 `Release48.5-...`）。**
 
 <img src="doc/token_login.png" alt="token_login" width="600" />
 
@@ -39,15 +40,17 @@ This delivery is based on upstream `smartdns/smartdns` commit `29493df` and impl
 - Documented cache behavior accurately: `PUT /api/cache/flush` clears SmartDNS's local cache of responses received from upstream DNS servers. It cannot clear caches held by remote upstream resolvers.
 - Fixed the installer to create all target directories, copy the plugin and bundled dynamic libraries, install `/etc/default/smartdns` and init/systemd units, handle `--prefix` paths correctly, and preserve existing configuration during `-U` upgrades.
 - Fixed the systemd unit to run SmartDNS in the foreground (`Type=simple`, `-f -p -`) without a PID file, eliminating stale `/run/smartdns.pid` failures.
+- Fixed Debian/Ubuntu package versioning: the previous `1.2026.12.29-1820-2` version sorted older than distro `48.3+dfsg-1` in apt. Debian packages now strip the leading `1.` as upstream does and add the `api-token-0.001` branch version, producing `2027.01.02-0323-api-token-0.001` for this release.
 
 ## Validation
 
 - Complete WebUI test suite: 52 passed, 0 failed.
 - Frontend `npm run typecheck`, lint, and production build: passed with 0 lint errors and 18 existing React/Hook warnings.
-- Linux x86-64 package built with the modified core, `smartdns_ui.so`, and WebUI assets.
+- Linux x86-64 package built with the modified core, `smartdns_ui.so`, and WebUI assets; `smartdns -v` reports `1.2027.01.02-0323-api-token-0.001 (Release48.5-...)`.
 - Debian/Ubuntu `amd64` package built and verified from the extracted package contents.
+- Debian package version ordering verified with `dpkg --compare-versions`: `2027.01.02-0323-api-token-0.001` is newer than `48.3+dfsg-1`, `48.5+dfsg-1`, `2026.11.20-0147`, `2027.01.01-1806`, and the previous `1.2026.12.29-1820-2` package.
 - Debian/Ubuntu package validated through real `dpkg --unpack` and `dpkg --configure` in a minimal chroot, including conffiles, bundled libraries, systemd unit, `/etc/default/smartdns`, and `/var/lib/smartdns`.
-- Packaged end-to-end test: valid token login returned 200 with JWT/Cookie; invalid token returned 401; Bearer data query returned 200; Bearer cache flush returned 200 with `{"cache_number":0}`.
+- Packaged end-to-end test: `/api/server/version` returned the new version; valid token login returned 200 with JWT/Cookie; invalid token returned 401; Bearer data query returned 200; Bearer cache flush returned 200 with `{"cache_number":0}`.
 - Installer validation in an isolated prefix: binary, plugin, libraries, WebUI, `/etc/default/smartdns`, init script, and systemd unit were installed; upgraded configuration was preserved; chrooted `/usr/sbin/smartdns -v` succeeded.
 - Systemd foreground-mode validation: the unit's `-f -p -` startup mode created no PID file while token login and cache APIs remained available.
 
@@ -97,10 +100,10 @@ smartdns-token change-me
 
 ## Debian / Ubuntu Package
 
-`smartdns_1.2026.12.29-1820-2_amd64.deb` is an `amd64` package for Debian and Ubuntu. It has no hard dependency on OpenSSL or glibc packages because its loader and runtime libraries are bundled; `ca-certificates` and `systemd-sysv` are recommended. Install it with:
+`smartdns_2027.01.02-0323-api-token-0.001_amd64.deb` is an `amd64` package for Debian and Ubuntu. Its control version is `2027.01.02-0323-api-token-0.001` (the leading `1.` is stripped as in upstream packaging, so apt does not treat it as an old `1.x` package). It has no hard dependency on OpenSSL or glibc packages because its loader and runtime libraries are bundled; `ca-certificates` and `systemd-sysv` are recommended. Install it with:
 
 ```bash
-sudo apt install ./smartdns_1.2026.12.29-1820-2_amd64.deb
+sudo apt install ./smartdns_2027.01.02-0323-api-token-0.001_amd64.deb
 ```
 
 The package installs `/usr/sbin/smartdns`, `/usr/local/lib/smartdns/smartdns_ui.so`, bundled runtime libraries under `/usr/local/lib/smartdns/lib/`, WebUI files under `/usr/share/smartdns/wwwroot/`, `/etc/smartdns/smartdns.conf`, `/etc/default/smartdns`, `/etc/init.d/smartdns`, and `/lib/systemd/system/smartdns.service`. Its maintainer scripts create `/var/lib/smartdns`, enable the systemd unit when systemd is active, and preserve conffiles across upgrades.
@@ -110,14 +113,8 @@ The package installs `/usr/sbin/smartdns`, `/usr/local/lib/smartdns/smartdns_ui.
 - `README.md` - implementation and validation summary.
 - `AGENTS.md` - repository contributor guide.
 - `smartdns-token.patch` - unified patch for the core, Rust plugin, tests, and WebUI source.
-- `smartdns.1.2026.12.29-1820-systemd-simple.x86-64-bundled-with-ui.tar.gz` - Linux x86-64 package with a real ELF binary, bundled loader/runtime libraries, fixed RPATH, corrected installer, and fixed systemd unit, 13 MB.
-- `smartdns_1.2026.12.29-1820-2_amd64.deb` - reusable Debian/Ubuntu `amd64` package with WebUI, token authentication, bundled runtime libraries, installer scripts, and fixed systemd/SysV integration, 11 MB.
-
-Tar package SHA-256: `497b695582742adf60079a24afab22ea7ed48c5f9a77f1cfc8b833692e666541`
-
-Deb package SHA-256: `3111e884b1bad9f652bae2148cf5cc64e670515cc7b3f38a3bb6a64a7f163e58`
-
-Patch SHA-256: `b05363697a1339caa95ac53e13171dd18a71f9d35218731566135897b6ab34de`
+- `smartdns.1.2027.01.02-0323-api-token-0.001.x86-64-bundled-with-ui.tar.gz` - Linux x86-64 package with a real ELF binary, bundled loader/runtime libraries, fixed RPATH, corrected installer, and fixed systemd unit.
+- `smartdns_2027.01.02-0323-api-token-0.001_amd64.deb` - reusable Debian/Ubuntu `amd64` package with WebUI, token authentication, bundled runtime libraries, installer scripts, and fixed systemd/SysV integration.
 
 ---
 *以下是原版说明*
