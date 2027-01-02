@@ -43,6 +43,13 @@ Build prerequisites are `make`, a C/C++ compiler, and Rust with Cargo. Use `make
 
 Follow `.clang-format` and `.clang-tidy`: LLVM base, four-space indentation, 120-column lines, and Linux brace placement. Use descriptive C names and separate transport, configuration, cache, and plugin responsibilities. In Rust, run `cargo fmt` and follow existing module naming; in TypeScript, use the configured ESLint and Prettier settings.
 
+## Versioning
+
+- The main version follows upstream SmartDNS' date-based release version (`1.YYYY.MM.DD-HHMM`).
+- The branch version is appended by `package/version.sh` (currently `api-token-0.001`), producing versions such as `1.YYYY.MM.DD-HHMM-api-token-0.001`.
+- Debian packaging strips the leading `1.` as upstream `package/debian/make.sh` does, so apt compares `YYYY.MM.DD-HHMM-api-token-0.001` against distribution versions such as `48.3+dfsg-1` instead of treating `1.x` as older than `48.x`.
+- `smartdns -v` and `GET /api/server/version` show the combined version and the git describe entry.
+
 ## Testing Guidelines
 
 Core regression tests use GoogleTest files named `test/cases/test-*.cc`; Rust WebUI tests run through Cargo. No coverage threshold is configured. Add focused tests for token authentication, API authorization, data retrieval, and cache flushing.

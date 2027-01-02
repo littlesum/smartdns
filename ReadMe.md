@@ -7,6 +7,12 @@
 * **config file 增加了参数 smartdns-token your_token;**
 * **其它一些 systemd 脚本的问题，测试中使用 install 脚本安装有问题，修复了一下;**
 
+## 版本号说明
+
+* **主版本跟随上游 smartdns 的日期版本：`1.YYYY.MM.DD-HHMM`。**
+* **本分支版本：`api-token-0.001`，完整版本示例：`1.2027.01.02-0317-api-token-0.001`。**
+* **Debian 包按上游 `package/debian/make.sh` 规则去掉前导 `1.`（例如 `2027.01.02-0317-api-token-0.001`），避免 apt 将本包判定为旧包。**
+
 <img src="doc/token_login.png" alt="token_login" width="600" />
 
 ## 添加部分说明 
